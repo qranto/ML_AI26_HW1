@@ -1,6 +1,7 @@
 import pickle
 
 import matplotlib.pyplot as plt
+import seaborn as sns
 import pandas as pd
 import streamlit as st
 from matplotlib.ticker import FuncFormatter
@@ -14,7 +15,7 @@ st.set_page_config(
 st.markdown("""
 <style>
     .block-container {
-        max-width: 1100px;
+        max-width: 1300px;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -104,7 +105,7 @@ if uploaded is not None:
             mime='text/csv',
         )
 
-st.subheader('Распределения признаков')
+st.subheader('Распределение признаков')
 
 def format_price(x, pos):
     formatted = f'{x:,.0f}'
@@ -116,22 +117,38 @@ df = pd.read_csv('eda_sample.csv')
 cols = ['year', 'km_driven', 'mileage',
         'engine', 'max_power', 'seats', 'selling_price']
 
-fig, axes = plt.subplots(3, 3, figsize=(16, 10))
+fig, axes = plt.subplots(3, 3, figsize=(16, 12))
+
 for ax, col in zip(axes.flat, cols):
     ax.hist(df[col], bins=30)
     ax.set_title(col)
 
-axes.flat[-1].axis('off')
+for ax in axes.flat[len(cols):]:
+    fig.delaxes(ax)
+
 plt.tight_layout()
 st.pyplot(fig)
 
-st.subheader('Мощность и цена')
-fig, ax = plt.subplots(figsize=(8, 4))
-ax.scatter(df['max_power'], df['selling_price'], alpha=0.2)
-ax.set_xlabel('Мощность, bhp')
-ax.set_ylabel('Цена, INR')
-ax.yaxis.set_major_formatter(FuncFormatter(format_price))
+st.subheader('Зависимость цены от характеристик автомобиля')
 
+cols = ['year', 'km_driven', 'mileage', 'engine', 'max_power']
+fig, axes = plt.subplots(2, 3, figsize=(16, 9))
+for ax, col in zip(axes.flat, cols):
+    sns.regplot(
+        data=df,
+        x=col,
+        y='selling_price',
+        lowess=True,
+        scatter_kws={'alpha': 0.15},
+        line_kws={'color': 'red'},
+        ci=None,
+        ax=ax
+    )
+    ax.set_title(f'{col} vs selling_price')
+    ax.yaxis.set_major_formatter(FuncFormatter(format_price))
+
+axes.flat[-1].axis('off')
+plt.tight_layout()
 st.pyplot(fig)
 
 st.subheader('Коэффициенты Ridge-регрессии')
